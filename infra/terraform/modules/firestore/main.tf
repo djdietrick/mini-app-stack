@@ -82,6 +82,32 @@ resource "google_firestore_field" "highroller_feed_events_ttl" {
   index_config {}
 }
 
+/**
+ * mcp (the Claude connector): authorization codes live five minutes, access
+ * tokens an hour, refresh tokens 90 days from their last use. Expiry is
+ * enforced on read; these only reclaim the documents. Self-hosted, Postgres
+ * purges them on boot and hourly.
+ */
+resource "google_firestore_field" "mcp_oauth_codes_ttl" {
+  project    = var.project
+  database   = google_firestore_database.this.name
+  collection = "mcp_oauth_codes"
+  field      = "expiresAt"
+
+  ttl_config {}
+  index_config {}
+}
+
+resource "google_firestore_field" "mcp_oauth_tokens_ttl" {
+  project    = var.project
+  database   = google_firestore_database.this.name
+  collection = "mcp_oauth_tokens"
+  field      = "expiresAt"
+
+  ttl_config {}
+  index_config {}
+}
+
 output "database_name" {
   value = google_firestore_database.this.name
 }

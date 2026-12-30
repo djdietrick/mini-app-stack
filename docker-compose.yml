@@ -23,6 +23,7 @@ services:
       APP_FRETWORK_PASSWORD: ${APP_FRETWORK_PASSWORD:?set APP_FRETWORK_PASSWORD in .env}
       APP_CRUMB_PASSWORD: ${APP_CRUMB_PASSWORD:?set APP_CRUMB_PASSWORD in .env}
       APP_HIGHROLLER_PASSWORD: ${APP_HIGHROLLER_PASSWORD:?set APP_HIGHROLLER_PASSWORD in .env}
+      APP_MCP_PASSWORD: ${APP_MCP_PASSWORD:?set APP_MCP_PASSWORD in .env}
       APP_AUTH_PASSWORD: ${APP_AUTH_PASSWORD:?set APP_AUTH_PASSWORD in .env}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
@@ -240,6 +241,48 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3106/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks: [appnet]
+
+  # The Claude connector: an MCP server plus the OAuth sign-in Claude needs.
+  # Its tools run Crate's and Pantry's route tables against their schemas, so
+  # it connects with their roles too. Claude reaches it from Anthropic's
+  # servers, so MCP_PUBLIC_URL has to be a public HTTPS address (a tunnel or
+  # reverse proxy in front of this port) before a connector can use it.
+  mcp:
+    build:
+      context: .
+      dockerfile: apps/mcp/Dockerfile
+    <<: *default-restart
+    environment:
+      MCP_PORT: 3107
+      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-http://localhost:3107}
+      MCP_EXTRA_REDIRECT_URIS: ${MCP_EXTRA_REDIRECT_URIS:-}
+      DATABASE_URL: postgres://mcp:${APP_MCP_PASSWORD:?set APP_MCP_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-appstack}
+      CRATE_DATABASE_URL: postgres://crate:${APP_CRATE_PASSWORD:?set APP_CRATE_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-appstack}
+      PANTRY_DATABASE_URL: postgres://pantry:${APP_PANTRY_PASSWORD:?set APP_PANTRY_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-appstack}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      AUTH_URL: http://auth:3100
+      AUTH_VERIFY_SECRET: ${AUTH_VERIFY_SECRET:?set AUTH_VERIFY_SECRET in .env}
+      AUTH_COOKIE_NAME: ${AUTH_COOKIE_NAME:-stack_session}
+    ports:
+      - "${MCP_PORT:-3107}:3107"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      # Crate and Pantry own their schemas' migrations.
+      crate:
+        condition: service_healthy
+      pantry:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3107/health"]
       interval: 15s
       timeout: 5s
       retries: 5

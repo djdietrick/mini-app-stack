@@ -449,6 +449,68 @@
           ]
         }
       ]
+    },
+    {
+      "target": "mcp",
+      "public": "apps/mcp/web/dist",
+      "ignore": [
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "/mcp",
+          "function": {
+            "functionId": "mcpApi",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/.well-known/**",
+          "function": {
+            "functionId": "mcpApi",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/**",
+          "function": {
+            "functionId": "mcpApi",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/auth/**",
+          "function": {
+            "functionId": "authApi",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "**",
+          "destination": "/index.html"
+        }
+      ],
+      "headers": [
+        {
+          "source": "/assets/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=31536000, immutable"
+            }
+          ]
+        },
+        {
+          "source": "/index.html",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        }
+      ]
     }
   ],
   "emulators": {

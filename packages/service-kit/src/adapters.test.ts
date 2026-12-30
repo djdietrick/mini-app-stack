@@ -5,7 +5,7 @@ import Fastify from "fastify";
 import { z } from "zod";
 import { toExpressApp } from "./express.js";
 import { toFastifyPlugin } from "./fastify.js";
-import { badRequest, conflict, notFound } from "./errors.js";
+import { AppError, badRequest, conflict, notFound } from "./errors.js";
 import { type AnyRoute, createRouteBuilder } from "./route.js";
 
 // The whole point of service-kit is that one route table produces identical
@@ -64,6 +64,22 @@ const routes: AnyRoute<FakeRepo, Scope>[] = [
   }),
   route({
     method: "POST",
+    path: "/form",
+    public: true,
+    input: { body: z.object({ grant_type: z.string() }) },
+    headers: { "cache-control": "no-store" },
+    handler: async (_ctx, { body }) => ({ grant: body.grant_type }),
+  }),
+  route({
+    method: "GET",
+    path: "/challenge",
+    public: true,
+    handler: async (): Promise<{ ok: true }> => {
+      throw new AppError(401, "invalid_token", undefined, { "www-authenticate": 'Bearer realm="t"' });
+    },
+  }),
+  route({
+    method: "POST",
     path: "/needs-scope",
     handler: async (ctx) => {
       if (ctx.scope.tenant !== "acme") throw conflict("WRONG_TENANT");
@@ -85,8 +101,8 @@ const adapterOpts = {
 type Call = (
   method: string,
   path: string,
-  opts?: { headers?: Record<string, string>; body?: unknown },
-) => Promise<{ status: number; body: unknown }>;
+  opts?: { headers?: Record<string, string>; body?: unknown; form?: Record<string, string> },
+) => Promise<{ status: number; body: unknown; headers: Headers }>;
 
 async function startFastify(): Promise<{ call: Call; stop: () => Promise<void> }> {
   const app = Fastify();
@@ -116,12 +132,17 @@ function makeCall(base: string): Call {
       method,
       headers: {
         ...(opts.body !== undefined ? { "content-type": "application/json" } : {}),
+        ...(opts.form ? { "content-type": "application/x-www-form-urlencoded" } : {}),
         ...opts.headers,
       },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: opts.form
+        ? new URLSearchParams(opts.form).toString()
+        : opts.body !== undefined
+          ? JSON.stringify(opts.body)
+          : undefined,
     });
     const text = await res.text();
-    return { status: res.status, body: text ? JSON.parse(text) : null };
+    return { status: res.status, body: text ? JSON.parse(text) : null, headers: res.headers };
   };
 }
 
@@ -146,7 +167,22 @@ for (const [name, start] of [
     });
 
     it("serves public routes without a session", async () => {
-      assert.deepEqual(await call("GET", "/health"), { status: 200, body: { ok: true } });
+      const res = await call("GET", "/health");
+      assert.deepEqual({ status: res.status, body: res.body }, { status: 200, body: { ok: true } });
+    });
+
+    it("parses form-encoded bodies and sets route headers", async () => {
+      const res = await call("POST", "/form", { form: { grant_type: "refresh_token" } });
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body, { grant: "refresh_token" });
+      assert.equal(res.headers.get("cache-control"), "no-store");
+    });
+
+    it("sets an AppError's headers", async () => {
+      const res = await call("GET", "/challenge");
+      assert.equal(res.status, 401);
+      assert.deepEqual(res.body, { error: "invalid_token" });
+      assert.equal(res.headers.get("www-authenticate"), 'Bearer realm="t"');
     });
 
     it("401s a protected route with no session", async () => {

@@ -10,6 +10,11 @@ export class AppError extends Error {
     readonly code: string,
     /** Optional structured payload, e.g. a flattened zod error. */
     readonly details?: unknown,
+    /**
+     * Response headers both adapters set alongside the error. OAuth needs
+     * this: a 401 from a bearer-protected route must carry WWW-Authenticate.
+     */
+    readonly headers?: Record<string, string>,
   ) {
     super(code);
     this.name = "AppError";
