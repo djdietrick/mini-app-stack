@@ -53,6 +53,8 @@ export interface RouteDef<Repo, Scope, I extends InputSchemas, O> {
   handler: (ctx: Ctx<Repo, Scope>, input: InferInput<I>) => Promise<O>;
   /** Defaults to 200. crate's POST /queue uses this for its 201-vs-200 split. */
   status?: (out: O) => number;
+  /** Extra headers on a successful response, e.g. `Cache-Control: no-store` on a token. */
+  headers?: Record<string, string>;
   /**
    * Turn a validation failure into an AppError. Defaults to a 400 carrying the
    * flattened zod error, which is what every current route returns; override
@@ -78,6 +80,7 @@ export interface AnyRoute<Repo, Scope = undefined> {
   handler: (ctx: Ctx<Repo, Scope>, input: any) => Promise<any>;
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
   status?: (out: any) => number;
+  headers?: Record<string, string>;
   onInvalid?: (err: ZodError) => AppError;
 }
 

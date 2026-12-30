@@ -17,6 +17,9 @@ export function toExpressApp<Repo, Scope>(
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json());
+  // OAuth token requests are form-encoded (RFC 6749 §4.1.3). Harmless for every
+  // other route: a form body still has to pass the route's zod schema.
+  app.use(express.urlencoded({ extended: false }));
 
   for (const route of routes) {
     const method = route.method.toLowerCase() as "get" | "post" | "put" | "patch" | "delete";
@@ -32,9 +35,11 @@ export function toExpressApp<Repo, Scope>(
           });
 
           const out = await route.handler(ctx, input);
+          if (route.headers) res.set(route.headers);
           res.status(route.status?.(out) ?? 200).json(out);
         } catch (err) {
           if (isAppError(err)) {
+            if (err.headers) res.set(err.headers);
             res.status(err.status).json(err.toBody());
             return;
           }

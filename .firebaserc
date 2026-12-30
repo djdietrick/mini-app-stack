@@ -27,6 +27,9 @@
         ],
         "highroller": [
           "highroller-staging-40765"
+        ],
+        "mcp": [
+          "mcp-staging-40765"
         ]
       }
     },
@@ -52,6 +55,9 @@
         ],
         "highroller": [
           "highroller-prod-5c26a"
+        ],
+        "mcp": [
+          "mcp-prod-5c26a"
         ]
       }
     }

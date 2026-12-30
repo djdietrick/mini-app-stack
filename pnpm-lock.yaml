@@ -23,6 +23,9 @@ importers:
       '@stack/highroller':
         specifier: workspace:*
         version: link:apps/highroller
+      '@stack/mcp':
+        specifier: workspace:*
+        version: link:apps/mcp
       '@stack/pantry':
         specifier: workspace:*
         version: link:apps/pantry
@@ -370,6 +373,88 @@ importers:
       tsx:
         specifier: ^4.19.0
         version: 4.22.1
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vite:
+        specifier: ^5.4.0
+        version: 5.4.21(@types/node@22.19.19)
+
+  apps/mcp:
+    dependencies:
+      '@fastify/http-proxy':
+        specifier: ^10.0.0
+        version: 10.0.2
+      '@fastify/static':
+        specifier: ^8.0.0
+        version: 8.3.0
+      '@google-cloud/firestore':
+        specifier: ^7.10.0
+        version: 7.11.6
+      '@stack/auth-client':
+        specifier: workspace:*
+        version: link:../../packages/auth-client
+      '@stack/auth-ui':
+        specifier: workspace:*
+        version: link:../../packages/auth-ui
+      '@stack/crate':
+        specifier: workspace:*
+        version: link:../crate
+      '@stack/db-clients':
+        specifier: workspace:*
+        version: link:../../packages/db-clients
+      '@stack/pantry':
+        specifier: workspace:*
+        version: link:../pantry
+      '@stack/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: ^5.0.0
+        version: 5.8.5
+      tsx:
+        specifier: ^4.19.0
+        version: 4.22.1
+      zod:
+        specifier: ^3.23.8
+        version: 3.25.76
+      zod-to-json-schema:
+        specifier: ^3.25.2
+        version: 3.25.2(zod@3.25.76)
+    devDependencies:
+      '@types/express':
+        specifier: ^4.17.21
+        version: 4.17.25
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.19.19
+      '@types/react':
+        specifier: ^18.3.0
+        version: 18.3.28
+      '@types/react-dom':
+        specifier: ^18.3.0
+        version: 18.3.7(@types/react@18.3.28)
+      '@vitejs/plugin-react':
+        specifier: ^4.3.0
+        version: 4.7.0(vite@5.4.21(@types/node@22.19.19))
+      autoprefixer:
+        specifier: ^10.4.0
+        version: 10.5.0(postcss@8.5.14)
+      express:
+        specifier: ^4.21.2
+        version: 4.22.2
+      postcss:
+        specifier: ^8.4.0
+        version: 8.5.14
+      react:
+        specifier: ^18.3.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.3.0
+        version: 18.3.1(react@18.3.1)
+      tailwindcss:
+        specifier: ^3.4.0
+        version: 3.4.19(tsx@4.22.1)(yaml@2.9.0)
       typescript:
         specifier: ^5.6.0
         version: 5.9.3
@@ -9949,6 +10034,10 @@ snapshots:
       archiver-utils: 5.0.2
       compress-commons: 6.0.2
       readable-stream: 4.7.0
+
+  zod-to-json-schema@3.25.2(zod@3.25.76):
+    dependencies:
+      zod: 3.25.76
 
   zod-to-json-schema@3.25.2(zod@4.4.3):
     dependencies:

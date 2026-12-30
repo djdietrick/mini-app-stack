@@ -13,8 +13,21 @@ export function toFastifyPlugin<Repo, Scope>(
   opts: AdapterOptions<Repo, Scope>,
 ) {
   return async function plugin(app: FastifyInstance): Promise<void> {
+    // OAuth token requests are form-encoded (RFC 6749 §4.1.3), which Fastify
+    // does not parse by default. Encapsulated, so it applies to this table only.
+    if (!app.hasContentTypeParser("application/x-www-form-urlencoded")) {
+      app.addContentTypeParser(
+        "application/x-www-form-urlencoded",
+        { parseAs: "string" },
+        (_req, body, done) => done(null, Object.fromEntries(new URLSearchParams(body as string))),
+      );
+    }
+
     app.setErrorHandler((err, _req, reply) => {
-      if (isAppError(err)) return reply.code(err.status).send(err.toBody());
+      if (isAppError(err)) {
+        if (err.headers) reply.headers(err.headers);
+        return reply.code(err.status).send(err.toBody());
+      }
       app.log.error(err);
       return reply.code(500).send({ error: "internal error" });
     });
@@ -31,6 +44,7 @@ export function toFastifyPlugin<Repo, Scope>(
         });
 
         const out = await route.handler(ctx, input);
+        if (route.headers) reply.headers(route.headers);
         reply.code(route.status?.(out) ?? 200);
         return out;
       });

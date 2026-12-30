@@ -21,6 +21,8 @@ import { cryptoRng } from "@stack/highroller/crypto-rng";
 import { highrollerRoutes, resolveHighrollerScope } from "@stack/highroller/domain";
 import { createFirestoreHighrollerRepo } from "@stack/highroller/repo/firestore";
 import { createFirestoreFretworkRepo } from "@stack/fretwork/repo/firestore";
+import { bearerVerifier, createGateway, mcpRoutes, oauthRoutes } from "@stack/mcp/domain";
+import { createFirestoreMcpRepo } from "@stack/mcp/repo/firestore";
 import { pantryRoutes, resolvePantryScope } from "@stack/pantry/domain";
 import { createFirestorePantryRepo } from "@stack/pantry/repo/firestore";
 import { ytdigestRoutes } from "@stack/ytdigest/domain";
@@ -72,6 +74,7 @@ const ytdigestServiceAccount = process.env.YTDIGEST_FUNCTION_SA || undefined;
 const fretworkServiceAccount = process.env.FRETWORK_FUNCTION_SA || undefined;
 const crumbServiceAccount = process.env.CRUMB_FUNCTION_SA || undefined;
 const highrollerServiceAccount = process.env.HIGHROLLER_FUNCTION_SA || undefined;
+const mcpServiceAccount = process.env.MCP_FUNCTION_SA || undefined;
 const authServiceAccount = process.env.AUTH_FUNCTION_SA || undefined;
 
 // Module scope on purpose: these are reused across warm invocations.
@@ -257,4 +260,50 @@ export const highrollerApi = onRequest(
       resolveScope: resolveHighrollerScope,
     }),
   ),
+);
+
+/**
+ * The Claude connector (apps/mcp): OAuth for Claude plus the MCP endpoint,
+ * whose tools run Crate's and Pantry's route tables in-process against their
+ * Firestore collections. Two route tables in one function, with different
+ * verifiers: the consent routes take the session cookie like any app, /mcp
+ * takes only a bearer token. Mounted at the root, because Hosting rewrites
+ * /mcp, /.well-known/** and /api/** here with their paths intact.
+ *
+ * MCP_PUBLIC_URL is the connector's Hosting origin, which is the OAuth issuer
+ * and must match the URL entered in Claude exactly. It comes from
+ * functions/.env.<project id>, a public value, so it is set per project there.
+ */
+const mcpPublicUrl = process.env.MCP_PUBLIC_URL || "http://localhost:5000";
+const mcpRepo = createFirestoreMcpRepo(db);
+
+export const mcpApi = onRequest(
+  { serviceAccount: mcpServiceAccount },
+  (() => {
+    const app = express();
+    app.disable("x-powered-by");
+    app.use(
+      toExpressApp(oauthRoutes({ publicUrl: mcpPublicUrl }), {
+        repo: mcpRepo,
+        verify: verifier.verify,
+      }),
+    );
+    app.use(
+      toExpressApp(mcpRoutes(), {
+        repo: createGateway({
+          crate: {
+            routes: crateRoutes({ itunes: createItunesGateway(firestoreCache(db)) }),
+            repo: createFirestoreCrateRepo(db),
+          },
+          pantry: {
+            routes: pantryRoutes(),
+            repo: createFirestorePantryRepo(db),
+            resolveScope: resolvePantryScope,
+          },
+        }),
+        verify: bearerVerifier(mcpRepo, { publicUrl: mcpPublicUrl }),
+      }),
+    );
+    return app;
+  })(),
 );

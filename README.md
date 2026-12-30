@@ -128,6 +128,7 @@ const redis = createRedisClient({
 - [apps/ytdigest](apps/ytdigest/) — YouTube channel feed (port `3103`). Find channels by name and subscribe; browse each channel's videos; polls uploads + view/like stats every hour, and shows the uploads that pass per-channel or global rules (keyword match, performance/engagement vs. a channel's own trailing baseline, duration, or "every upload") in an in-app feed with a player.
 - [apps/crumb](apps/crumb/) — sourdough starter care and bake planner (port `3105`). Logs feeds and learns how fast your starter peaks, works out how much to feed it to be ripe by a given time, plans bakes backward from when the bread should come out of the oven (with the cold retard adjustable to keep steps out of the night), and sends a reminder at every step by Web Push.
 - [apps/highroller](apps/highroller/) — casino simulator for fun chips (port `3106`). Table games and slots against the house, with every shuffle, deal and spin decided on the server; a balance that carries over, a daily bonus with a streak, and a once-a-day top-up; weekly leaderboards, chip gifting between players and a big-win feed. No real money in or out. See [PLAN.md](apps/highroller/PLAN.md) for what is built and what is next.
+- [apps/mcp](apps/mcp/) — the Claude connector (port `3107`). A remote MCP server with its own OAuth sign-in, so Claude can add albums to Crate and keep Pantry up to date from a conversation. See its [README](apps/mcp/README.md) for connecting it.
 - [apps/fretwork](apps/fretwork/) — guitar fretboard trainer (port `3104`). A library of exercises (find a note on every string, flashcards, scale and arpeggio sequences to a click) plus your own, graded in the browser from the microphone. See [PLAN.md](apps/fretwork/PLAN.md) for what is built and what is next.
 
 ## Scripts
@@ -245,6 +246,7 @@ apply happens on merge to `main`.
 | `fretwork` | yes         | yes      |
 | `crumb`    | yes         | yes      |
 | `highroller` | yes       | yes      |
+| `mcp`      | yes         | yes      |
 | `auth`     | yes         | replaced by Firebase Auth in the cloud |
 | `landing`  | yes (nginx) | yes (Hosting only, no function) |
 
